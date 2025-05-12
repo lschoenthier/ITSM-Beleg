@@ -10,4 +10,5 @@ class BelegApplicationTests {
 	void contextLoads() {
 	}
 
+	//ToDo: Test Cases schreiben
 }
