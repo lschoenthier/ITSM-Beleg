@@ -1,10 +1,14 @@
 stages:
   - build
   - test
+  - dockerize
 
 cache:
   paths:
     - .m2/repository
+
+variables:
+  SPRING_PROFILES_ACTIVE: prod
 
 build:
   stage: build
@@ -23,3 +27,17 @@ test:
     - build
   script:
     - mvn test
+
+dockerize:
+  stage: packaging
+  image: docker:stable
+  services:
+    - docker:dind
+  before_script:
+    - docker info
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+  script:
+    - docker build -t $CI_REGISTRY_IMAGE:latest .
+    - docker push $CI_REGISTRY_IMAGE:latest
+  only:
+    - main
