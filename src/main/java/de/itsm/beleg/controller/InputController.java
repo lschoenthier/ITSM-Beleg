@@ -1,6 +1,6 @@
 package de.itsm.beleg.controller;
 
-import de.itsm.beleg.model.Incident;
+import de.itsm.beleg.model.ServiceNowIncident;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -25,65 +25,48 @@ public class InputController {
 
   // Status der ServiceNow-Instanz anzeigen
   @GetMapping(value = "/instanceStatus")
-  public HttpStatusCode serviceNowStatus() {
-    return restService.getServiceNowStatus();
+  public ResponseEntity<String> serviceNowStatus() {
+    HttpStatusCode status = restService.getServiceNowStatus();
+    return ResponseEntity.status(status).body("ServiceNow antwortet mit: " + status);
   }
 
   // Create Incident
   @PostMapping("/incident")
-  public ResponseEntity<?> createIncident(@RequestBody Incident incident) {
-    System.out.println("Neuer Incident empfangen: " + incident.getTitle());
-    restService.addIncident(incident);
-    return ResponseEntity.status(HttpStatus.CREATED).body("Incident erfolgreich erstellt");
+  public ResponseEntity<?> createIncident(@RequestBody ServiceNowIncident request) {
+    String response = restService.createIncident(request);
+    return ResponseEntity.ok("Incident erfolgreich erstellt: " + response);
   }
 
   // List All Incidents
   @GetMapping("/incidents")
-  public ResponseEntity<?> getAllIncidents() {
-    return ResponseEntity.ok(restService.getAllIncidents());
+  public ResponseEntity<List<ServiceNowIncident>> getAllIncidents() {
+    List<ServiceNowIncident> list = restService.getAllIncidents();
+    return ResponseEntity.ok(list);
   }
 
   // Incidents by Date
   @GetMapping("/incidents/byDate")
-  public ResponseEntity<?> getIncidentsByDate(@RequestParam String date) {
-    List<Incident> result = restService.getIncidentsByDate(date);
+  public ResponseEntity<List<ServiceNowIncident>> getIncidentsByDate(@RequestParam String date) {
+    List<ServiceNowIncident> result = restService.getIncidentsByDate(date);
     return ResponseEntity.ok(result);
   }
 
   // Incidents by State
   @GetMapping("/incidents/byState")
-  public ResponseEntity<?> getIncidentsByState(@RequestParam String state) {
-    List<Incident> result = restService.getIncidentsByState(state);
+  public ResponseEntity<List<ServiceNowIncident>> getIncidentsByState(@RequestParam String state) {
+    List<ServiceNowIncident> result = restService.getIncidentsByState(state);
     return ResponseEntity.ok(result);
   }
 
   // Incident by ID
-  @GetMapping("/incident/{id}")
-  public ResponseEntity<?> getIncidentById(@PathVariable String id) {
-    Incident incident = restService.getIncidentById(id);
-    if (incident == null) {
-      return ResponseEntity.status(404).body("Incident nicht gefunden");
+  @GetMapping("/incident/{number}")
+  public ResponseEntity<ServiceNowIncident> getIncidentByNumber(@PathVariable String number) {
+    ServiceNowIncident incident = restService.getIncidentByNumber(number);
+    if (incident != null) {
+      return ResponseEntity.ok(incident);
+    } else {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
-    return ResponseEntity.ok(incident);
   }
 
-  // Update Incident
-  @PutMapping("/incident/{id}")
-  public ResponseEntity<?> updateIncident(@PathVariable String id, @RequestBody Incident updated) {
-    boolean ok = restService.updateIncident(id, updated);
-    if (!ok) {
-      return ResponseEntity.status(404).body("Incident nicht gefunden");
-    }
-    return ResponseEntity.ok("Incident aktualisiert");
-  }
-
-  // Delete Incident
-  @DeleteMapping("/incident/{id}")
-  public ResponseEntity<?> deleteIncident(@PathVariable String id) {
-    boolean ok = restService.deleteIncident(id);
-    if (!ok) {
-      return ResponseEntity.status(404).body("Incident nicht gefunden");
-    }
-    return ResponseEntity.ok("Incident gelöscht");
-  }
 }
