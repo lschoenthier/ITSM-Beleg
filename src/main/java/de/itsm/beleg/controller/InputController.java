@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import de.itsm.beleg.service.RestService;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
@@ -58,15 +59,38 @@ public class InputController {
     return ResponseEntity.ok(result);
   }
 
-  // Incident by ID
+  // Incident by Number
   @GetMapping("/incident/{number}")
-  public ResponseEntity<ServiceNowIncident> getIncidentByNumber(@PathVariable String number) {
+  public ResponseEntity<?> getIncidentByNumber(@PathVariable String number) {
     ServiceNowIncident incident = restService.getIncidentByNumber(number);
     if (incident != null) {
       return ResponseEntity.ok(incident);
     } else {
-      return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Incident nicht gefunden");
     }
   }
+
+  // Change Incident
+  @PatchMapping("/incident/{number}")
+  public ResponseEntity<?> updateIncident(@PathVariable String number, @RequestBody Map<String, Object> updates) {
+    boolean success = restService.updateIncident(number, updates);
+    if (success) {
+      return ResponseEntity.ok("Incident aktualisiert");
+    } else {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Incident nicht gefunden");
+    }
+  }
+
+  // Delete Incident
+  @DeleteMapping("/incident/{number}")
+  public ResponseEntity<?> deleteIncident(@PathVariable String number) {
+    boolean success = restService.deleteIncident(number);
+    if (success) {
+      return ResponseEntity.ok("Incident gelöscht");
+    } else {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Incident nicht gefunden");
+    }
+  }
+
 
 }

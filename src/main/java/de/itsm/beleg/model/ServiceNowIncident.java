@@ -1,12 +1,16 @@
 package de.itsm.beleg.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class ServiceNowIncident {
 
   private String number;
-  private String short_description;
+  @JsonProperty("short_description")
+  private String shortDescription;
   private String description;
   private String state;
-  private String opened_at;
+  @JsonProperty("opened_at")
+  private String openedAt;
 
   public ServiceNowIncident() {}
 
@@ -19,11 +23,11 @@ public class ServiceNowIncident {
   }
 
   public String getShortDescription() {
-    return short_description;
+    return shortDescription;
   }
 
   public void setShortDescription(String short_description) {
-    this.short_description = short_description;
+    this.shortDescription = short_description;
   }
 
   public String getDescription() {
@@ -43,11 +47,11 @@ public class ServiceNowIncident {
   }
 
   public String getOpened_at() {
-    return opened_at;
+    return openedAt;
   }
 
-  public void setOpened_at(String opened_at) {
-    this.opened_at = opened_at;
+  public void setOpenedAt(String opened_at) {
+    this.openedAt = opened_at;
   }
 }
 
