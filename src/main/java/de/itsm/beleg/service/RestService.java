@@ -175,10 +175,7 @@ public class RestService {
       String sysId = getSysIdByNumber(number);
       if (sysId == null) return false;
 
-      // Debug
-      System.out.println("sysId: " + sysId);
-
-      String uri = url + "/api/now/table/incident/" + sysId;
+     String uri = url + "/api/now/table/incident/" + sysId;
 
       HttpHeaders headers = new HttpHeaders();
       headers.setContentType(MediaType.APPLICATION_JSON);
