@@ -1,89 +1,76 @@
 package de.itsm.beleg.controller;
 
 import de.itsm.beleg.model.Incident;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import de.itsm.beleg.service.RestService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
-@RestController
-@RequestMapping("/api")
+@Controller
+@RequestMapping("/input")
 public class InputController {
 
   @Autowired
-  RestService restService;
+  private RestService restService;
 
-  // Status unserer Anwendung anzeigen
-  @GetMapping(value = "/health")
-  public ResponseEntity<String> status() {
-    return ResponseEntity.ok("UP");
-    // return restService.getServiceNowStatus();
+  @GetMapping("/status")
+  public String checkStatus(Model model) {
+    HttpStatusCode status = restService.getServiceNowStatus();
+    model.addAttribute("status", status.value());
+    return "status";
   }
 
-  // Status der ServiceNow-Instanz anzeigen
-  @GetMapping(value = "/instanceStatus")
-  public HttpStatusCode serviceNowStatus() {
-    return restService.getServiceNowStatus();
+  @GetMapping("/all")
+  public String getAllIncidents(Model model) {
+    List<Incident> incidents = restService.getAllIncidents();
+    model.addAttribute("incidents", incidents);
+    return "incident-list";
   }
 
-  // Create Incident
-  @PostMapping("/incident")
-  public ResponseEntity<?> createIncident(@RequestBody Incident incident) {
-    System.out.println("Neuer Incident empfangen: " + incident.getTitle());
-    restService.addIncident(incident);
-    return ResponseEntity.status(HttpStatus.CREATED).body("Incident erfolgreich erstellt");
-  }
-
-  // List All Incidents
-  @GetMapping("/incidents")
-  public ResponseEntity<?> getAllIncidents() {
-    return ResponseEntity.ok(restService.getAllIncidents());
-  }
-
-  // Incidents by Date
-  @GetMapping("/incidents/byDate")
-  public ResponseEntity<?> getIncidentsByDate(@RequestParam String date) {
-    List<Incident> result = restService.getIncidentsByDate(date);
-    return ResponseEntity.ok(result);
-  }
-
-  // Incidents by State
-  @GetMapping("/incidents/byState")
-  public ResponseEntity<?> getIncidentsByState(@RequestParam String state) {
-    List<Incident> result = restService.getIncidentsByState(state);
-    return ResponseEntity.ok(result);
-  }
-
-  // Incident by ID
-  @GetMapping("/incident/{id}")
-  public ResponseEntity<?> getIncidentById(@PathVariable String id) {
+  @GetMapping("/{id}")
+  public String getIncidentById(@PathVariable String id, Model model) {
     Incident incident = restService.getIncidentById(id);
-    if (incident == null) {
-      return ResponseEntity.status(404).body("Incident nicht gefunden");
-    }
-    return ResponseEntity.ok(incident);
+    model.addAttribute("incident", incident);
+    return "incident-detail";
   }
 
-  // Update Incident
-  @PutMapping("/incident/{id}")
-  public ResponseEntity<?> updateIncident(@PathVariable String id, @RequestBody Incident updated) {
-    boolean ok = restService.updateIncident(id, updated);
-    if (!ok) {
-      return ResponseEntity.status(404).body("Incident nicht gefunden");
-    }
-    return ResponseEntity.ok("Incident aktualisiert");
+  @GetMapping("/state/{state}")
+  public String getIncidentsByState(@PathVariable String state, Model model) {
+    List<Incident> incidents = restService.getIncidentsByState(state);
+    model.addAttribute("incidents", incidents);
+    return "incident-list";
   }
 
-  // Delete Incident
-  @DeleteMapping("/incident/{id}")
-  public ResponseEntity<?> deleteIncident(@PathVariable String id) {
-    boolean ok = restService.deleteIncident(id);
-    if (!ok) {
-      return ResponseEntity.status(404).body("Incident nicht gefunden");
-    }
-    return ResponseEntity.ok("Incident gelöscht");
+  @GetMapping("/date/{date}")
+  public String getIncidentsByDate(@PathVariable String date, Model model) {
+    List<Incident> incidents = restService.getIncidentsByDate(date);
+    model.addAttribute("incidents", incidents);
+    return "incident-list";
+  }
+
+  @PostMapping("/create")
+  public String createIncident(@ModelAttribute Incident newIncident, Model model) {
+    Incident created = restService.createIncident(newIncident);
+    model.addAttribute("incident", created);
+    return "incident-detail";
+  }
+
+  @PostMapping("/update/{id}")
+  public String updateIncident(@PathVariable String id,
+                               @ModelAttribute Incident updatedIncident,
+                               Model model) {
+    Incident updated = restService.updateIncident(id, updatedIncident);
+    model.addAttribute("incident", updated);
+    return "incident-detail";
+  }
+
+  @PostMapping("/delete/{id}")
+  public String deleteIncident(@PathVariable String id) {
+    restService.deleteIncident(id);
+    return "redirect:/input/all";
   }
 }
