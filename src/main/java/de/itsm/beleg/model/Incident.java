@@ -1,46 +1,53 @@
 package de.itsm.beleg.model;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import java.io.Serializable;
-import java.util.Objects;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class Incident implements Serializable {
+public class Incident {
 
-    @JsonProperty("number")
-    private String number;
-    @JsonProperty("short_description")
-    private String shortDescription;
-    @JsonProperty("state")
+    private String id;
+    private String title;
+    private String description;
     private String state;
-    @JsonProperty("sys_created_on")
-    private String sysCreatedOn;
-
+    private String date;
 
     public Incident() {}
 
-
-    public Incident(String number, String shortDescription, String state, String sysCreatedOn) {
-        this.number = number;
-        this.shortDescription = shortDescription;
-        this.state = state;
-        this.sysCreatedOn = sysCreatedOn;
+    public String getId() {
+        return id;
     }
 
-
-    public String getNumber() {
-        return number;
+    public void setId(String id) {
+        this.id = id;
     }
 
-    public String getShortDescription() {
-        return shortDescription;
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public String getState() {
         return state;
     }
 
-    public String getSysCreatedOn() {
-        return sysCreatedOn;
+    public void setState(String state) {
+        this.state = state;
+    }
+
+    public String getDate() {
+        return date;
+    }
+
+    public void setDate(String date) {
+        this.date = date;
     }
 }
+

@@ -1,1 +1,69 @@
-package de.itsm.beleg.service;import com.fasterxml.jackson.databind.JsonNode;import com.fasterxml.jackson.databind.ObjectMapper;import de.itsm.beleg.model.Incident;import jakarta.annotation.PostConstruct;import org.springframework.beans.factory.annotation.Value;import org.springframework.http.*;import org.springframework.stereotype.Service;import org.springframework.web.client.HttpClientErrorException;import org.springframework.web.client.HttpServerErrorException;import org.springframework.web.client.RestTemplate;import org.springframework.web.util.UriComponentsBuilder;import java.nio.charset.StandardCharsets;import java.util.*;import java.util.Base64;@Servicepublic class RestService {    @Value("${servicenow.url}")    private String url;    @Value("${servicenow.username}")    private String username;    @Value("${servicenow.password}")    private String password;    private final RestTemplate restTemplate = new RestTemplate();    private final ObjectMapper mapper = new ObjectMapper();    @PostConstruct    void normalizeUrl() {        url = url == null ? "" : url.trim();        if (url.endsWith("/")) {            url = url.substring(0, url.length() - 1);        }    }    private String snApi(String... pathSegments) {        UriComponentsBuilder b = UriComponentsBuilder.fromHttpUrl(url);        for (String seg : pathSegments) {            if (seg != null && !seg.isBlank()) b.pathSegment(seg);        }        return b.toUriString();    }    public HttpStatusCode getServiceNowStatus() {        try {            ResponseEntity<String> response =                    restTemplate.exchange(snApi("table", "incident"), HttpMethod.GET, getReadEntity(), String.class);            return response.getStatusCode();        } catch (HttpClientErrorException | HttpServerErrorException ex) {            logNonJsonBody(ex.getResponseBodyAsString());            return ex.getStatusCode();        } catch (Exception e) {            System.err.println("Error checking ServiceNow status: " + e.getMessage());            return HttpStatusCode.valueOf(503);        }    }    public List<Incident> getAllIncidents() {        try {            ResponseEntity<String> response =                    restTemplate.exchange(snApi("table", "incident"), HttpMethod.GET, getReadEntity(), String.class);            return readIncidentArray(response.getBody());        } catch (HttpClientErrorException | HttpServerErrorException ex) {            logNonJsonBody(ex.getResponseBodyAsString());            return new ArrayList<>();        } catch (Exception e) {            System.err.println("Error fetching incidents: " + e.getMessage());            return new ArrayList<>();        }    }    public Incident getIncidentById(String sysId) {        try {            ResponseEntity<String> response =                    restTemplate.exchange(snApi("table", "incident", sysId), HttpMethod.GET, getReadEntity(), String.class);            return readIncidentObject(response.getBody());        } catch (HttpClientErrorException | HttpServerErrorException ex) {            logNonJsonBody(ex.getResponseBodyAsString());            return null;        } catch (Exception e) {            System.err.println("Error fetching incident by ID: " + e.getMessage());            return null;        }    }    public List<Incident> getIncidentsByDate(String date) {        try {            String urlWithQuery = UriComponentsBuilder.fromHttpUrl(snApi("table", "incident"))                    .queryParam("sysparm_query", "sys_created_onLIKE" + date)                    .toUriString();            ResponseEntity<String> response =                    restTemplate.exchange(urlWithQuery, HttpMethod.GET, getReadEntity(), String.class);            return readIncidentArray(response.getBody());        } catch (HttpClientErrorException | HttpServerErrorException ex) {            logNonJsonBody(ex.getResponseBodyAsString());            return new ArrayList<>();        } catch (Exception e) {            System.err.println("Error fetching incidents by date: " + e.getMessage());            return new ArrayList<>();        }    }    public List<Incident> getIncidentsByState(String state) {        try {            String urlWithQuery = UriComponentsBuilder.fromHttpUrl(snApi("table", "incident"))                    .queryParam("sysparm_query", "state=" + state)                    .toUriString();            ResponseEntity<String> response =                    restTemplate.exchange(urlWithQuery, HttpMethod.GET, getReadEntity(), String.class);            return readIncidentArray(response.getBody());        } catch (HttpClientErrorException | HttpServerErrorException ex) {            logNonJsonBody(ex.getResponseBodyAsString());            return new ArrayList<>();        } catch (Exception e) {            System.err.println("Error fetching incidents by state: " + e.getMessage());            return new ArrayList<>();        }    }    public Incident createIncident(Incident newIncident) {        try {            HttpEntity<Incident> request = new HttpEntity<>(newIncident, getWriteHeaders());            ResponseEntity<String> response =                    restTemplate.exchange(snApi("table", "incident"), HttpMethod.POST, request, String.class);            return readIncidentObject(response.getBody());        } catch (HttpClientErrorException | HttpServerErrorException ex) {            logNonJsonBody(ex.getResponseBodyAsString());            return null;        } catch (Exception e) {            System.err.println("Error creating incident: " + e.getMessage());            return null;        }    }    public Incident updateIncident(String sysId, Incident updatedIncident) {        try {            HttpEntity<Incident> request = new HttpEntity<>(updatedIncident, getWriteHeaders());            ResponseEntity<String> response =                    restTemplate.exchange(snApi("table", "incident", sysId), HttpMethod.PUT, request, String.class);            return readIncidentObject(response.getBody());        } catch (HttpClientErrorException | HttpServerErrorException ex) {            logNonJsonBody(ex.getResponseBodyAsString());            return null;        } catch (Exception e) {            System.err.println("Error updating incident: " + e.getMessage());            return null;        }    }    public void deleteIncident(String sysId) {        try {            restTemplate.exchange(snApi("table", "incident", sysId), HttpMethod.DELETE, getReadEntity(), Void.class);        } catch (HttpClientErrorException | HttpServerErrorException ex) {            logNonJsonBody(ex.getResponseBodyAsString());        } catch (Exception e) {            System.err.println("Error deleting incident: " + e.getMessage());        }    }    public List<Incident> getIncidentsSinceYesterday() {        try {            Calendar cal = Calendar.getInstance();            cal.add(Calendar.DATE, -1);            String yesterday = new java.text.SimpleDateFormat("yyyy-MM-dd").format(cal.getTime());            String urlWithQuery = UriComponentsBuilder.fromHttpUrl(snApi("table", "incident"))                    .queryParam("sysparm_query", "sys_created_on>=" + yesterday)                    .toUriString();            ResponseEntity<String> response =                    restTemplate.exchange(urlWithQuery, HttpMethod.GET, getReadEntity(), String.class);            return readIncidentArray(response.getBody());        } catch (Exception e) {            System.err.println("Error fetching incidents since yesterday: " + e.getMessage());            return new ArrayList<>();        }    }    private HttpHeaders baseHeaders() {        String creds = username + ":" + password;        String authHeader = "Basic " + Base64.getEncoder().encodeToString(creds.getBytes(StandardCharsets.UTF_8));        HttpHeaders headers = new HttpHeaders();        headers.add(HttpHeaders.AUTHORIZATION, authHeader);        headers.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);        System.out.println(">>> Sending Authorization header: " + authHeader); // Debug        return headers;    }    private HttpEntity<String> getReadEntity() {        return new HttpEntity<>(baseHeaders());    }    private HttpHeaders getWriteHeaders() {        HttpHeaders h = baseHeaders();        h.setContentType(MediaType.APPLICATION_JSON);        return h;    }    private List<Incident> readIncidentArray(String json) throws Exception {        JsonNode root = mapper.readTree(json);        JsonNode result = root.get("result");        if (result == null || !result.isArray()) return new ArrayList<>();        Incident[] arr = mapper.readValue(result.toString(), Incident[].class);        return Arrays.asList(arr);    }    private Incident readIncidentObject(String json) throws Exception {        JsonNode root = mapper.readTree(json);        JsonNode result = root.get("result");        if (result == null || result.isNull()) return null;        return mapper.readValue(result.toString(), Incident.class);    }    private void logNonJsonBody(String body) {        if (body == null) return;        String preview = body.length() > 400 ? body.substring(0, 400) + "..." : body;        System.err.println("Non-JSON response body preview:\n" + preview);    }}
+package de.itsm.beleg.service;
+
+import de.itsm.beleg.model.Incident;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class RestService {
+
+  @Value("${url}")
+  private String url;
+
+  // ToDo: Authentication einbauen (Basic Auth) z.B. über Interceptor
+  public HttpStatusCode getServiceNowStatus(){
+      String uri = url+"/api/now/cimodel/cmdbciclasses";
+      RestTemplate restTemplate = new RestTemplate();
+      ResponseEntity<String> result = restTemplate.getForEntity(uri, String.class);
+      return result.getStatusCode();
+  }
+
+  // ToDo: Zu Entwicklungszwecken nur eine lokale Liste, später dann zu ServiceNow senden
+  private final List<Incident> incidentList = new ArrayList<>();
+
+  public void addIncident(Incident incident) {
+      incidentList.add(incident);
+  }
+
+  public List<Incident> getAllIncidents() {
+      return incidentList;
+  }
+
+  public List<Incident> getIncidentsByDate(String date) {
+      return incidentList.stream()
+              .filter(i -> date.equals(i.getDate()))
+              .toList();
+  }
+
+    public List<Incident> getIncidentsByState(String state) {
+        return incidentList.stream()
+                .filter(i -> state.equalsIgnoreCase(i.getState()))
+                .toList();
+    }
+
+    public Incident getIncidentById(String id) {
+        return incidentList.stream()
+                .filter(i -> id.equals(i.getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public boolean updateIncident(String id, Incident updated) {
+        for (int i = 0; i < incidentList.size(); i++) {
+            if (id.equals(incidentList.get(i).getId())) {
+                incidentList.set(i, updated);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean deleteIncident(String id) {
+        return incidentList.removeIf(i -> id.equals(i.getId()));
+    }
+}
