@@ -16,11 +16,14 @@ import java.util.Map;
 @Service
 public class RestService {
 
-  @Autowired
-  private RestTemplate restTemplate;
+  private final RestTemplate restTemplate;
+  private final String url;
 
-  @Value("${url}")
-  private String url;
+  @Autowired
+  public RestService(RestTemplate restTemplate, @Value("{url}") String url) {
+    this.restTemplate = restTemplate;
+    this.url = url;
+  }
 
   public HttpStatusCode getServiceNowStatus() {
     String uri = url + "/api/now/table/incident";
