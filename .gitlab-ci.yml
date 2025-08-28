@@ -2,6 +2,7 @@ stages:
   - build
   - test
   - packaging
+  - production
 
 cache:
   paths:
@@ -41,3 +42,26 @@ dockerize:
     - docker push $CI_REGISTRY_IMAGE:latest
   only:
     - main
+
+kubernetesprod:
+  stage: production
+  environment:
+    name: production
+  image: dtzar/helm-kubectl
+  before_script:
+    - mkdir -p ~/.kube
+    - cp "$KUBECONFIG_FILE" ~/.kube/config
+  script:
+    - sed -i "s#<TAG>#$CI_COMMIT_SHA#g" kubernetes/04_deployment.yaml
+    - sed -i "s#<VERSION>#${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}#g" kubernetes/04_deployment.yaml
+    - sed -i "s#<URL>#$KUB_URL#g" kubernetes/04_deployment.yaml
+    - sed -i "s#<USER>#$KUB_USER#g" kubernetes/04_deployment.yaml
+    - sed -i "s#<PWD>#$KUB_PWD#g" kubernetes/04_deployment.yaml
+    - kubectl -n itsmbeleg delete secret gitlabreg --ignore-not-found
+    - kubectl -n itsmbeleg create secret docker-registry gitlabreg --docker-server="$CI_REGISTRY" --docker-username="$CI_REGISTRY_USER" --docker-password="$CI_REGISTRY_PASSWORD" --docker-email="bla@bla.com"
+
+    - kubectl apply -f kubernetes/00_namespace.yaml
+    - kubectl apply -f kubernetes/02_configmap.yaml
+    - kubectl apply -f kubernetes/03_service.yaml
+    - kubectl apply -f kubernetes/04_deployment.yaml
+    - kubectl rollout restart deployment/itsmdeploy --namespace itsmbeleg
