@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: itsm
-          image: registry.gitlab.com/itsmsose2025/gruppe6/itsm-beleg:<TAG>
+          image: registry.gitlab.com/itsmsose2025/gruppe6/itsm-beleg:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -34,18 +34,6 @@ spec:
               value: "<USER>"
             - name: LOGIN_PASSWORD
               value: "<PWD>"
-          readinessProbe:
-            httpGet:
-              path: /info
-              port: 8080
-            initialDelaySeconds: 10
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /actuator/health
-              port: 8080
-            initialDelaySeconds: 30
-            periodSeconds: 20
           resources:
             requests:
               cpu: 200m
