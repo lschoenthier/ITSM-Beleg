@@ -18,7 +18,7 @@ spec:
       containers:
         - name: itsm
           image: registry.gitlab.com/itsmsose2025/gruppe6/itsm-beleg:latest
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
               protocol: TCP

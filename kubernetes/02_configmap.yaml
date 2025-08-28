@@ -3,3 +3,5 @@ kind: ConfigMap
 metadata:
   name: env-config-itsm
   namespace: itsmbeleg
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
