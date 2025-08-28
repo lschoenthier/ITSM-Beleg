@@ -57,8 +57,8 @@ kubernetesprod:
     - sed -i "s#<URL>#$KUB_URL#g" kubernetes/04_deployment.yaml
     - sed -i "s#<USER>#$KUB_USER#g" kubernetes/04_deployment.yaml
     - sed -i "s#<PWD>#$KUB_PWD#g" kubernetes/04_deployment.yaml
-    - kubectl -n itsmbeleg delete secret gitlabreg --ignore-not-found
-    - kubectl -n itsmbeleg create secret docker-registry gitlabreg --docker-server="$CI_REGISTRY" --docker-username="$CI_REGISTRY_USER" --docker-password="$CI_REGISTRY_PASSWORD" --docker-email="bla@bla.com"
+    - kubectl delete secret gitlabreg --ignore-not-found
+    - kubectl create secret docker-registry gitlabreg --docker-server="$CI_REGISTRY" --docker-username="$CI_REGISTRY_USER" --docker-password="$CI_REGISTRY_PASSWORD" --docker-email="bla@bla.com"
 
     - kubectl apply -f kubernetes/00_namespace.yaml
     - kubectl apply -f kubernetes/02_configmap.yaml
