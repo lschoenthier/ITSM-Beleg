@@ -52,6 +52,8 @@ kubernetesprod:
     - mkdir -p ~/.kube
     - cp "$KUBECONFIG_FILE" ~/.kube/config
   script:
+    - kubectl apply -f kubernetes/00_namespace.yaml # Namespace als erstes definieren
+
     #- sed -i "s#<TAG>#$CI_COMMIT_SHA#g" kubernetes/04_deployment.yaml
     - sed -i "s#<VERSION>#${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}#g" kubernetes/04_deployment.yaml
     - sed -i "s#<URL>#$KUB_URL#g" kubernetes/04_deployment.yaml
@@ -59,8 +61,7 @@ kubernetesprod:
     - sed -i "s#<PWD>#$KUB_PWD#g" kubernetes/04_deployment.yaml
     - kubectl delete secret gitlabreg --ignore-not-found
     - kubectl create secret docker-registry gitlabreg --docker-server="$CI_REGISTRY" --docker-username="$DOCKER_USER" --docker-password="$DOCKER_PW" --docker-email="bla@bla.com"
-
-    - kubectl apply -f kubernetes/00_namespace.yaml
+    
     - kubectl apply -f kubernetes/02_configmap.yaml
     - kubectl apply -f kubernetes/03_service.yaml
     - kubectl apply -f kubernetes/04_deployment.yaml
