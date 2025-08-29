@@ -7,9 +7,9 @@
     <style>
         body { font-family: system-ui, Arial; max-width: 1000px; margin: 20px auto; padding: 0 12px; }
         h1 { margin-bottom: 6px; }
-        .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+        .row { margin: 10px 0; }
         input, textarea, button, select { padding: 8px; font-size: 14px; }
-        button { cursor: pointer; }
+        button { cursor: pointer; margin-left: 6px; }
         textarea { width: 100%; min-height: 120px; }
         table { border-collapse: collapse; width: 100%; margin-top: 10px; }
         th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
@@ -18,40 +18,78 @@
         .ok { color: #0a7; }
         .err { color: #c00; white-space: pre-wrap; }
         .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        #listBox {
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 8px;
+            margin-top: 10px;
+            background: #fafafa;
+        }
     </style>
 </head>
 <body>
 <h1>Incidentverwaltung</h1>
 
-<!-- Abschnitt "Health & Instance Status" wurde entfernt wie gewünscht -->
+<!-- Abschnitt "Health & Instance Status" wurde entfernt -->
 
 <div class="card">
     <h3>Incidents anzeigen (Lesen)</h3>
+
+    <!-- Alle Incidents -->
     <div class="row">
-        <button onclick="loadAll()">GET /api/incidents</button>
-        <input id="byNumber" placeholder="Incident-Nummer"/>
-        <button onclick="loadByNumber()">GET /api/incident/{number}</button>
+        <button onclick="loadAll()">Alle Incidents laden</button>
     </div>
+
+    <!-- Incident nach Nummer -->
+    <div class="row">
+        <input id="byNumber" placeholder="Incident-Nummer"/>
+        <button onclick="loadByNumber()">Incident nach Nummer suchen</button>
+    </div>
+
+    <!-- Incident nach Datum -->
     <div class="row">
         <input id="byDate" placeholder="YYYY-MM-DD"/>
-        <button onclick="loadByDate()">GET /api/incidents/byDate?date=...</button>
-        <input id="byState" placeholder="State (z.B. 1, 2 …)"/>
-        <button onclick="loadByState()">GET /api/incidents/byState?state=...</button>
+        <button onclick="loadByDate()">Incident nach Datum suchen</button>
     </div>
+
+    <!-- Incident nach Status -->
+    <div class="row">
+        <input id="byState" placeholder="StateId (z.B. 1, 2 …)"/>
+        <button onclick="loadByState()">Incident nach Status suchen</button>
+    </div>
+
+    <!-- Output Bereich -->
+    <h4>Output</h4>
     <div id="listBox"></div>
 </div>
 
 <div class="card">
     <h3>Incident erstellen / ändern / löschen</h3>
-    <p class="muted">Für POST/PATCH bitte gültiges JSON einfügen, z. B. <span class="mono">{ "short_description": "Test" }</span>.</p>
-    <textarea id="jsonBody" placeholder='{"short_description":"Test"}'></textarea>
-    <div class="row">
-        <button onclick="createIncident()">POST /api/incident</button>
-        <input id="updNumber" placeholder="Nummer zum Ändern"/>
-        <button onclick="updateIncident()">PATCH /api/incident/{number}</button>
-        <input id="delNumber" placeholder="Nummer zum Löschen"/>
-        <button onclick="deleteIncident()">DELETE /api/incident/{number}</button>
+
+    <!-- verkleinertes JSON-Feld -->
+    <textarea id="jsonBody" placeholder='{"short_description":"Test"}' style="min-height:80px;"></textarea>
+
+    <div style="display:flex; flex-direction:column; gap:12px; margin-top:12px;">
+        <!-- Create -->
+        <div>
+            <button onclick="createIncident()">POST /api/incident</button>
+        </div>
+
+        <!-- Update -->
+        <div>
+            <input id="updNumber" placeholder="Nummer zum Ändern"/>
+            <button onclick="updateIncident()">PATCH /api/incident/{number}</button>
+        </div>
+
+        <!-- Delete -->
+        <div>
+            <input id="delNumber" placeholder="Nummer zum Löschen"/>
+            <button onclick="deleteIncident()">DELETE /api/incident/{number}</button>
+        </div>
     </div>
+
     <div id="mutBox" class="mono"></div>
 </div>
 
