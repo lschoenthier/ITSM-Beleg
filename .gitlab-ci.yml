@@ -2,6 +2,7 @@ stages:
   - build
   - test
   - packaging
+  - k6
 
 cache:
   paths:
@@ -41,3 +42,23 @@ dockerize:
     - docker push $CI_REGISTRY_IMAGE:latest
   only:
     - main
+
+k6_integrationtest:
+  stage: k6
+  image: grafana/k6:latest
+  script:
+    - k6 run k6/integrationtest.js
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $K6_JOB == "integration"'
+      when: always
+    - when: never
+
+k6_loadtest:
+  stage: k6
+  image: grafana/k6:latest
+  script:
+    - k6 run k6/loadtest.js
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $K6_JOB == "load"'
+      when: always
+    - when: never
