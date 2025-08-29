@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>ITSMSOSE – Frontend</title>
+    <title>Incidentverwaltung</title>
     <style>
         body { font-family: system-ui, Arial; max-width: 1000px; margin: 20px auto; padding: 0 12px; }
         h1 { margin-bottom: 6px; }
@@ -21,20 +21,12 @@
     </style>
 </head>
 <body>
-<h1>ITSMSOSE – Frontend</h1>
-<p class="muted"> <span class="mono">/api/...</span></p>
+<h1>Incidentverwaltung</h1>
+
+<!-- Abschnitt "Health & Instance Status" wurde entfernt wie gewünscht -->
 
 <div class="card">
-    <h3>1) Health & Instance Status</h3>
-    <div class="row">
-        <button onclick="checkHealth()">GET /api/health</button>
-        <button onclick="checkInstance()">GET /api/instanceStatus</button>
-    </div>
-    <div id="healthBox" class="mono"></div>
-</div>
-
-<div class="card">
-    <h3>2) Incidents anzeigen (lesen)</h3>
+    <h3>Incidents anzeigen (Lesen)</h3>
     <div class="row">
         <button onclick="loadAll()">GET /api/incidents</button>
         <input id="byNumber" placeholder="Incident-Nummer"/>
@@ -43,15 +35,15 @@
     <div class="row">
         <input id="byDate" placeholder="YYYY-MM-DD"/>
         <button onclick="loadByDate()">GET /api/incidents/byDate?date=...</button>
-        <input id="byState" placeholder="State (z.B. open)"/>
+        <input id="byState" placeholder="State (z.B. 1, 2 …)"/>
         <button onclick="loadByState()">GET /api/incidents/byState?state=...</button>
     </div>
     <div id="listBox"></div>
 </div>
 
 <div class="card">
-    <h3>3) Incident erstellen / ändern / löschen</h3>
-    <p class="muted"> <span class="mono">{ "short_description": "Test" }</span> </p>
+    <h3>Incident erstellen / ändern / löschen</h3>
+    <p class="muted">Für POST/PATCH bitte gültiges JSON einfügen, z. B. <span class="mono">{ "short_description": "Test" }</span>.</p>
     <textarea id="jsonBody" placeholder='{"short_description":"Test"}'></textarea>
     <div class="row">
         <button onclick="createIncident()">POST /api/incident</button>
@@ -81,7 +73,6 @@
       const el = typeof container === "string" ? j(container) : container;
       if (!el) return;
       if (Array.isArray(data)) {
-
         if (data.length && typeof data[0] === "object") {
           const cols = Array.from(new Set(data.flatMap(o => Object.keys(o))));
           const th = cols.map(c => `<th>${c}</th>`).join("");
@@ -99,19 +90,7 @@
     }
     function val(v){ return (typeof v === "object") ? JSON.stringify(v) : v; }
 
-    // 1) Health & Instance
-    async function checkHealth(){
-      const r = await http("/api/health");
-      j("#healthBox").innerHTML = r.ok ? `<span class="ok">/health → ${escapeHtml(r.data)}</span>` :
-                                        `<span class="err">Error ${r.status}\n${escapeHtml(r.data)}</span>`;
-    }
-    async function checkInstance(){
-      const r = await http("/api/instanceStatus");
-      j("#healthBox").innerHTML = r.ok ? `<span class="ok">/instanceStatus → ${escapeHtml(typeof r.data==='string'?r.data:JSON.stringify(r.data))}</span>` :
-                                        `<span class="err">Error ${r.status}\n${escapeHtml(r.data)}</span>`;
-    }
-
-    // 2) Reads
+    // Reads
     async function loadAll(){
       const r = await http("/api/incidents");
       if (r.ok) renderJSON("#listBox", r.data);
@@ -133,19 +112,19 @@
     }
     async function loadByState(){
       const s = j("#byState").value.trim();
-      if (!s) return alert("Bitte State eingeben");
+      if (!s) return alert("Bitte State-ID eingeben");
       const r = await http(`/api/incidents/byState?state=${encodeURIComponent(s)}`);
       if (r.ok) renderJSON("#listBox", r.data);
       else j("#listBox").innerHTML = `<div class="err">Error ${r.status}\n${escapeHtml(r.data)}</div>`;
     }
 
-    // 3) Mutations
+    // Mutations
     function safeParseJson(txt){
       try { return JSON.parse(txt); } catch(e){ return null; }
     }
     async function createIncident(){
       const body = safeParseJson(j("#jsonBody").value || "{}");
-      if (!body) return alert("JSON");
+      if (!body) return alert("Ungültiges JSON");
       const r = await http("/api/incident", { method: "POST", body: JSON.stringify(body) });
       j("#mutBox").innerHTML = r.ok ? `<span class="ok">Created → ${escapeHtml(typeof r.data==='string'?r.data:JSON.stringify(r.data))}</span>`
                                     : `<span class="err">Error ${r.status}\n${escapeHtml(r.data)}</span>`;
@@ -154,7 +133,7 @@
       const n = j("#updNumber").value.trim();
       if (!n) return alert("Nummer fehlt");
       const body = safeParseJson(j("#jsonBody").value || "{}");
-      if (!body) return alert("JSON");
+      if (!body) return alert("Ungültiges JSON");
       const r = await http(`/api/incident/${encodeURIComponent(n)}`, { method: "PATCH", body: JSON.stringify(body) });
       j("#mutBox").innerHTML = r.ok ? `<span class="ok">Updated → ${escapeHtml(typeof r.data==='string'?r.data:JSON.stringify(r.data))}</span>`
                                     : `<span class="err">Error ${r.status}\n${escapeHtml(r.data)}</span>`;
