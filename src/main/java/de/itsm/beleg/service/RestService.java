@@ -20,7 +20,7 @@ public class RestService {
   private final String url;
 
   @Autowired
-  public RestService(RestTemplate restTemplate, @Value("{url}") String url) {
+  public RestService(RestTemplate restTemplate, @Value("${url}") String url) {
     this.restTemplate = restTemplate;
     this.url = url;
   }
