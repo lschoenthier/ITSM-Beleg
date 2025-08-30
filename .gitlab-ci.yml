@@ -40,8 +40,8 @@ dockerize:
   script:
     - docker build -t $CI_REGISTRY_IMAGE:latest .
     - docker push $CI_REGISTRY_IMAGE:latest
-  #only:
-  #  - main
+  only:
+    - main
 
 kubernetesprod:
   stage: production
@@ -54,7 +54,6 @@ kubernetesprod:
   script:
     - kubectl apply -f kubernetes/00_namespace.yaml # Namespace als erstes definieren
 
-    #- sed -i "s#<TAG>#$CI_COMMIT_SHA#g" kubernetes/04_deployment.yaml
     - sed -i "s#<VERSION>#${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}#g" kubernetes/04_deployment.yaml
     - sed -i "s#<URL>#$KUB_URL#g" kubernetes/04_deployment.yaml
     - sed -i "s#<USER>#$KUB_USER#g" kubernetes/04_deployment.yaml
@@ -66,3 +65,5 @@ kubernetesprod:
     - kubectl -n itsmbeleg apply -f kubernetes/03_service.yaml
     - kubectl -n itsmbeleg apply -f kubernetes/04_deployment.yaml
     - kubectl -n itsmbeleg rollout restart deployment/itsmdeploy --namespace itsmbeleg
+  only:
+    - main
