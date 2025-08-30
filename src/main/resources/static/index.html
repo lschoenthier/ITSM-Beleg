@@ -32,8 +32,6 @@
 <body>
 <h1>Incidentverwaltung</h1>
 
-<!-- Abschnitt "Health & Instance Status" wurde entfernt -->
-
 <div class="card">
     <h3>Incidents anzeigen (Lesen)</h3>
 
@@ -81,6 +79,7 @@
         <div>
             <input id="updNumber" placeholder="Nummer zum Ändern"/>
             <button onclick="updateIncident()">PATCH /api/incident/{number}</button>
+            <div class="muted">Hinweis: Nur Incidents, die nicht geschlossen sind (State = 7), können verändert werden.</div>
         </div>
 
         <!-- Delete -->
@@ -110,15 +109,20 @@
     function renderJSON(container, data) {
       const el = typeof container === "string" ? j(container) : container;
       if (!el) return;
-      if (Array.isArray(data)) {
-        if (data.length && typeof data[0] === "object") {
-          const cols = Array.from(new Set(data.flatMap(o => Object.keys(o))));
-          const th = cols.map(c => `<th>${c}</th>`).join("");
-          const rows = data.map(o => `<tr>${cols.map(c => `<td>${escapeHtml(val(o[c]))}</td>`).join("")}</tr>`).join("");
-          el.innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table>`;
-          return;
-        }
+
+      const arr = Array.isArray(data) ? data : (data && typeof data === "object" ? [data] : []);
+      
+      if (arr.length && typeof arr[0] === "object" && !Array.isArray(arr[0])) {
+        const cols = Array.from(new Set(arr.flatMap(o => Object.keys(o))));
+        const th = cols.map(c => `<th>${escapeHtml(c)}</th>`).join("");
+        const rows = arr.map(o =>
+          `<tr>${cols.map(c => `<td>${escapeHtml(val(o[c]))}</td>`).join("")}</tr>`
+        ).join("");
+
+        el.innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table>`;
+        return;
       }
+
       el.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
     }
 
