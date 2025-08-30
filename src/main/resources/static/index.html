@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Incidentverwaltung</title>
+    <style>
+        body { font-family: system-ui, Arial; max-width: 1000px; margin: 20px auto; padding: 0 12px; }
+        h1 { margin-bottom: 6px; }
+        .row { margin: 10px 0; }
+        input, textarea, button, select { padding: 8px; font-size: 14px; }
+        button { cursor: pointer; margin-left: 6px; }
+        textarea { width: 100%; min-height: 120px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+        .card { border: 1px solid #eee; border-radius: 8px; padding: 12px; margin: 12px 0; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+        .muted { color: #666; font-size: 13px; }
+        .ok { color: #0a7; }
+        .err { color: #c00; white-space: pre-wrap; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        #listBox {
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 8px;
+            margin-top: 10px;
+            background: #fafafa;
+        }
+    </style>
+</head>
+<body>
+<h1>Incidentverwaltung</h1>
+
+<div class="card">
+    <h3>Incidents anzeigen (Lesen)</h3>
+
+    <!-- Alle Incidents -->
+    <div class="row">
+        <button onclick="loadAll()">Alle Incidents laden</button>
+    </div>
+
+    <!-- Incident nach Nummer -->
+    <div class="row">
+        <input id="byNumber" placeholder="Incident-Nummer"/>
+        <button onclick="loadByNumber()">Incident nach Nummer suchen</button>
+    </div>
+
+    <!-- Incident nach Datum -->
+    <div class="row">
+        <input id="byDate" placeholder="YYYY-MM-DD"/>
+        <button onclick="loadByDate()">Incident nach Datum suchen</button>
+    </div>
+
+    <!-- Incident nach Status -->
+    <div class="row">
+        <input id="byState" placeholder="StateId (z.B. 1, 2 …)"/>
+        <button onclick="loadByState()">Incident nach Status suchen</button>
+    </div>
+
+    <!-- Output Bereich -->
+    <h4>Output</h4>
+    <div id="listBox"></div>
+</div>
+
+<div class="card">
+    <h3>Incident erstellen / ändern / löschen</h3>
+
+    <!-- verkleinertes JSON-Feld -->
+    <textarea id="jsonBody" placeholder='{"short_description":"Test"}' style="min-height:80px;"></textarea>
+
+    <div style="display:flex; flex-direction:column; gap:12px; margin-top:12px;">
+        <!-- Create -->
+        <div>
+            <button onclick="createIncident()">POST /api/incident</button>
+        </div>
+
+        <!-- Update -->
+        <div>
+            <input id="updNumber" placeholder="Nummer zum Ändern"/>
+            <button onclick="updateIncident()">PATCH /api/incident/{number}</button>
+            <div class="muted">Hinweis: Nur Incidents, die nicht geschlossen sind (State = 7), können verändert werden.</div>
+        </div>
+
+        <!-- Delete -->
+        <div>
+            <input id="delNumber" placeholder="Nummer zum Löschen"/>
+            <button onclick="deleteIncident()">DELETE /api/incident/{number}</button>
+        </div>
+    </div>
+
+    <div id="mutBox" class="mono"></div>
+</div>
+
+<script>
+    const j = (sel) => document.querySelector(sel);
+
+    async function http(url, options={}) {
+      try {
+        const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
+        const ct = res.headers.get("content-type") || "";
+        const data = ct.includes("application/json") ? await res.json() : await res.text();
+        return { ok: res.ok, status: res.status, data };
+      } catch (e) {
+        return { ok: false, status: 0, data: String(e) };
+      }
+    }
+
+    function renderJSON(container, data) {
+      const el = typeof container === "string" ? j(container) : container;
+      if (!el) return;
+
+      const arr = Array.isArray(data) ? data : (data && typeof data === "object" ? [data] : []);
+      
+      if (arr.length && typeof arr[0] === "object" && !Array.isArray(arr[0])) {
+        const cols = Array.from(new Set(arr.flatMap(o => Object.keys(o))));
+        const th = cols.map(c => `<th>${escapeHtml(c)}</th>`).join("");
+        const rows = arr.map(o =>
+          `<tr>${cols.map(c => `<td>${escapeHtml(val(o[c]))}</td>`).join("")}</tr>`
+        ).join("");
+
+        el.innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table>`;
+        return;
+      }
+
+      el.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    }
+
+    function escapeHtml(s){
+      if (s == null) return "";
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+    function val(v){ return (typeof v === "object") ? JSON.stringify(v) : v; }
+
+    // Reads
+    async function loadAll(){
+      const r = await http("/api/incidents");
+      if (r.ok) renderJSON("#listBox", r.data);
+      else j("#listBox").innerHTML = `<div class="err">Error ${r.status}\n${escapeHtml(r.data)}</div>`;
+    }
+    async function loadByNumber(){
+      const n = j("#byNumber").value.trim();
+      if (!n) return alert("Bitte Nummer eingeben");
+      const r = await http(`/api/incident/${encodeURIComponent(n)}`);
+      if (r.ok) renderJSON("#listBox", r.data);
+      else j("#listBox").innerHTML = `<div class="err">Error ${r.status}\n${escapeHtml(r.data)}</div>`;
+    }
+    async function loadByDate(){
+      const d = j("#byDate").value.trim();
+      if (!d) return alert("Bitte Datum eingeben (YYYY-MM-DD)");
+      const r = await http(`/api/incidents/byDate?date=${encodeURIComponent(d)}`);
+      if (r.ok) renderJSON("#listBox", r.data);
+      else j("#listBox").innerHTML = `<div class="err">Error ${r.status}\n${escapeHtml(r.data)}</div>`;
+    }
+    async function loadByState(){
+      const s = j("#byState").value.trim();
+      if (!s) return alert("Bitte State-ID eingeben");
+      const r = await http(`/api/incidents/byState?state=${encodeURIComponent(s)}`);
+      if (r.ok) renderJSON("#listBox", r.data);
+      else j("#listBox").innerHTML = `<div class="err">Error ${r.status}\n${escapeHtml(r.data)}</div>`;
+    }
+
+    // Mutations
+    function safeParseJson(txt){
+      try { return JSON.parse(txt); } catch(e){ return null; }
+    }
+    async function createIncident(){
+      const body = safeParseJson(j("#jsonBody").value || "{}");
+      if (!body) return alert("Ungültiges JSON");
+      const r = await http("/api/incident", { method: "POST", body: JSON.stringify(body) });
+      j("#mutBox").innerHTML = r.ok ? `<span class="ok">Created → ${escapeHtml(typeof r.data==='string'?r.data:JSON.stringify(r.data))}</span>`
+                                    : `<span class="err">Error ${r.status}\n${escapeHtml(r.data)}</span>`;
+    }
+    async function updateIncident(){
+      const n = j("#updNumber").value.trim();
+      if (!n) return alert("Nummer fehlt");
+      const body = safeParseJson(j("#jsonBody").value || "{}");
+      if (!body) return alert("Ungültiges JSON");
+      const r = await http(`/api/incident/${encodeURIComponent(n)}`, { method: "PATCH", body: JSON.stringify(body) });
+      j("#mutBox").innerHTML = r.ok ? `<span class="ok">Updated → ${escapeHtml(typeof r.data==='string'?r.data:JSON.stringify(r.data))}</span>`
+                                    : `<span class="err">Error ${r.status}\n${escapeHtml(r.data)}</span>`;
+    }
+    async function deleteIncident(){
+      const n = j("#delNumber").value.trim();
+      if (!n) return alert("Nummer fehlt");
+      const r = await http(`/api/incident/${encodeURIComponent(n)}`, { method: "DELETE" });
+      j("#mutBox").innerHTML = r.ok ? `<span class="ok">Deleted → ${escapeHtml(typeof r.data==='string'?r.data:JSON.stringify(r.data))}</span>`
+                                    : `<span class="err">Error ${r.status}\n${escapeHtml(r.data)}</span>`;
+    }
+</script>
+</body>
+</html>
