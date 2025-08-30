@@ -2,11 +2,14 @@ package de.itsm.beleg.controller;
 
 import de.itsm.beleg.model.ServiceNowIncident;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import de.itsm.beleg.service.RestService;
+
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -16,6 +19,18 @@ public class InputController {
 
   @Autowired
   RestService restService;
+
+  @Value("${version}")
+  private String version;
+
+  // Für Kubernetes Abfrage
+  @GetMapping("/info")
+  public Map<String, String> info() {
+      Map<String, String> payload = new HashMap<>();
+      payload.put("API", version);
+      payload.put("Host", System.getenv("HOSTNAME"));
+      return payload;
+  }
 
   // Status unserer Anwendung anzeigen
   @GetMapping(value = "/health")
