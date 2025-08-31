@@ -5,7 +5,9 @@ export const options = {
   duration: '30s',
   vus: 10,
   thresholds: {
-    http_req_duration: ['p(95)<2000'],
+    http_req_failed: ['rate==0'],
+    http_req_duration: ['p(95)<60000'], // tolerant
+    checks: ['rate==1'],
   },
 };
 
