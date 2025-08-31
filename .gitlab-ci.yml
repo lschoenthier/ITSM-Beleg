@@ -93,7 +93,9 @@ k6_integrationtest:
 
 loadtest:
   stage: posttest
-  image: grafana/k6:latest
+  image:
+    name: grafana/k6:latest
+    entrypoint: [""]
   script:
     - k6 run k6/loadtest.js
   rules:
