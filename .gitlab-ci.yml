@@ -3,7 +3,7 @@ stages:
   - test
   - packaging
   - production
-  - k6
+  - posttest
 
 cache:
   paths:
@@ -78,12 +78,18 @@ kubernetesprod:
     - kubectl -n itsmbeleg apply -f kubernetes/03_service.yaml
     - kubectl -n itsmbeleg apply -f kubernetes/04_deployment.yaml
     - kubectl -n itsmbeleg rollout restart deployment/itsmdeploy --namespace itsmbeleg
-  only:
-    - main
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+    - when: never
 
-k6_integrationtest:
-  stage: k6
-  image: grafana/k6:latest
+integrationtest:
+  stage: posttest
+  image:
+    name: grafana/k6:latest
+    entrypoint: [""]
   script:
     - k6 run k6/integrationtest.js
   rules:
