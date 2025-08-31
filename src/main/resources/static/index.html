@@ -38,18 +38,13 @@
     <!-- Alle Incidents -->
     <div class="row">
         <button onclick="loadAll()">Alle Incidents laden</button>
+        <button onclick="loadByDate()">Incident seit gestern</button>
     </div>
 
     <!-- Incident nach Nummer -->
     <div class="row">
         <input id="byNumber" placeholder="Incident-Nummer"/>
         <button onclick="loadByNumber()">Incident nach Nummer suchen</button>
-    </div>
-
-    <!-- Incident nach Datum -->
-    <div class="row">
-        <input id="byDate" placeholder="YYYY-MM-DD"/>
-        <button onclick="loadByDate()">Incident nach Datum suchen</button>
     </div>
 
     <!-- Incident nach Status -->
@@ -146,9 +141,7 @@
       else j("#listBox").innerHTML = `<div class="err">Error ${r.status}\n${escapeHtml(r.data)}</div>`;
     }
     async function loadByDate(){
-      const d = j("#byDate").value.trim();
-      if (!d) return alert("Bitte Datum eingeben (YYYY-MM-DD)");
-      const r = await http(`/api/incidents/byDate?date=${encodeURIComponent(d)}`);
+      const r = await http(`/api/incidents/byDate`);
       if (r.ok) renderJSON("#listBox", r.data);
       else j("#listBox").innerHTML = `<div class="err">Error ${r.status}\n${escapeHtml(r.data)}</div>`;
     }
