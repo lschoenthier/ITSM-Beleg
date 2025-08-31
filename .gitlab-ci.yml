@@ -3,6 +3,7 @@ stages:
   - test
   - packaging
   - production
+  - posttest
 
 cache:
   paths:
@@ -20,6 +21,10 @@ build:
     paths:
       - target/*.jar
     expire_in: 1 hour
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - when: on_success
 
 test:
   stage: test
@@ -28,6 +33,10 @@ test:
     - build
   script:
     - mvn test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - when: on_success
 
 dockerize:
   stage: packaging
@@ -40,8 +49,12 @@ dockerize:
   script:
     - docker build -t $CI_REGISTRY_IMAGE:latest .
     - docker push $CI_REGISTRY_IMAGE:latest
-  only:
-    - main
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+    - when: never
 
 kubernetesprod:
   stage: production
@@ -65,5 +78,33 @@ kubernetesprod:
     - kubectl -n itsmbeleg apply -f kubernetes/03_service.yaml
     - kubectl -n itsmbeleg apply -f kubernetes/04_deployment.yaml
     - kubectl -n itsmbeleg rollout restart deployment/itsmdeploy --namespace itsmbeleg
-  only:
-    - main
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+    - when: never
+
+integrationtest:
+  stage: posttest
+  image:
+    name: grafana/k6:latest
+    entrypoint: [""]
+  script:
+    - k6 run k6/integrationtest.js
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $TEST_INT == "TRUE"'
+      when: on_success
+    - when: never
+
+loadtest:
+  stage: posttest
+  image:
+    name: grafana/k6:latest
+    entrypoint: [""]
+  script:
+    - k6 run k6/loadtest.js
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $TEST_LOAD == "TRUE"'
+      when: on_success
+    - when: never
