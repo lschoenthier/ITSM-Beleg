@@ -9,6 +9,12 @@ import org.springframework.http.*;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URI;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +90,7 @@ public class RestService {
     }
   }
 
+  /*
   public List<ServiceNowIncident> getIncidentsByDate(String date) {
     String uri = url + "/api/now/table/incident?sysparm_query=opened_atSTARTSWITH" + date + "&sysparm_fields=number,short_description,description,state,opened_at";
 
@@ -109,6 +116,42 @@ public class RestService {
       }
     } else {
       throw new RuntimeException("Fehler bei der Anfrage: " + response.getStatusCode());
+    }
+  }
+  */
+
+  public List<ServiceNowIncident> getIncidentsByDate() {
+    ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
+    ZonedDateTime start = now.minusDays(1).toLocalDate().atStartOfDay(ZoneOffset.UTC);
+
+    DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    String startStr = fmt.format(start);
+    String endStr = fmt.format(now);
+
+    String query = "opened_at>=" + startStr + "^opened_at<=" + endStr;
+
+    URI uri = UriComponentsBuilder
+            .fromHttpUrl(url + "/api/now/table/incident")
+            .queryParam("sysparm_query", query)
+            .queryParam("sysparm_fields", "number,short_description,description,state,opened_at")
+            .build()
+            .toUri();
+
+    HttpEntity<Void> request = (HttpEntity<Void>) HttpEntity.EMPTY;
+    ResponseEntity<String> response = restTemplate.exchange(uri, HttpMethod.GET, request, String.class);
+    if (!response.getStatusCode().is2xxSuccessful()) {
+      throw new RuntimeException("Fehler bei der Anfrage: " + response.getStatusCode());
+    }
+
+    try {
+      ObjectMapper mapper = new ObjectMapper();
+      JsonNode root = mapper.readTree(response.getBody());
+      JsonNode resultArray = root.path("result");
+      List<ServiceNowIncident> list = new ArrayList<>();
+      for (JsonNode node : resultArray) list.add(mapJsonToIncident(node));
+      return list;
+    } catch (Exception e) {
+      throw new RuntimeException("Fehler beim Parsen", e);
     }
   }
 

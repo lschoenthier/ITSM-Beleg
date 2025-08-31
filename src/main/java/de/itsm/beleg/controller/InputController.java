@@ -46,9 +46,16 @@ public class InputController {
   }
 
   // Incidents by Date
+  /*
   @GetMapping("/incidents/byDate")
   public ResponseEntity<List<ServiceNowIncident>> getIncidentsByDate(@RequestParam String date) {
     List<ServiceNowIncident> result = restService.getIncidentsByDate(date);
+    return ResponseEntity.ok(result);
+  }
+  */
+  @GetMapping("/incidents/byDate")
+  public ResponseEntity<List<ServiceNowIncident>> getIncidentsByDate() {
+    List<ServiceNowIncident> result = restService.getIncidentsByDate();
     return ResponseEntity.ok(result);
   }
 

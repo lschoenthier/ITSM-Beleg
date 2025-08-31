@@ -57,7 +57,9 @@ dockerize:
 
 integrationtest:
   stage: posttest
-  image: grafana/k6:latest
+  image:
+    name: grafana/k6:latest
+    entrypoint: [""]
   script:
     - k6 run k6/integrationtest.js
   rules:
@@ -67,7 +69,9 @@ integrationtest:
 
 loadtest:
   stage: posttest
-  image: grafana/k6:latest
+  image:
+    name: grafana/k6:latest
+    entrypoint: [""]
   script:
     - k6 run k6/loadtest.js
   rules:
